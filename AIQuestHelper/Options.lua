@@ -173,11 +173,63 @@ local function buildQuests(page)
 	ready:SetScript("OnClick", function() ns.toggleReady() end)
 end
 
+local LINKS = {
+	{ "CurseForge", "https://www.curseforge.com/wow/addons/ai-quest-helper" },
+	{ "GitHub", "https://github.com/Friftycode/ai-quest-helper" },
+	{ "Found a bug, or want a feature? Open an issue on GitHub:", "https://github.com/Friftycode/ai-quest-helper/issues" },
+}
+
+local function addonVersion()
+	local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+	if type(get) ~= "function" then return nil end
+	local ok, v = pcall(get, ADDON_NAME, "Version")
+	if ok and type(v) == "string" and v ~= "" then return v end
+end
+
+local function text(page, font, value, gap)
+	local fs = page:CreateFontString(nil, "OVERLAY", font)
+	fs:SetPoint("TOPLEFT", LEFT, page.y)
+	fs:SetWidth(440)
+	fs:SetJustifyH("LEFT")
+	fs:SetText(value)
+	page.y = page.y - (gap or 20)
+	return fs
+end
+
+-- There is no read-only edit box, so typing into one puts the address back.
+local function urlBox(page, url)
+	local e = CreateFrame("EditBox", nil, page, "InputBoxTemplate")
+	e:SetSize(430, 20)
+	e:SetPoint("TOPLEFT", LEFT + 6, page.y)
+	e:SetAutoFocus(false)
+	e:SetText(url)
+	e:SetCursorPosition(0)
+	e:SetScript("OnTextChanged", function(self) if self:GetText() ~= url then self:SetText(url) end end)
+	e:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+	e:SetScript("OnEscapePressed", e.ClearFocus)
+	e:SetScript("OnEnterPressed", e.ClearFocus)
+	page.y = page.y - 34
+	return e
+end
+
+local function buildAbout(page)
+	heading(page, "This addon")
+	text(page, "GameFontDisable", "Export quests, dialog, bags and gear as AI-friendly text, plus map, arrow and threat tools for questing.", 36)
+	text(page, "GameFontHighlight", "|cff999999Version|r  " .. (addonVersion() or "unknown"), 30)
+	heading(page, "Links")
+	for _, link in ipairs(LINKS) do
+		text(page, "GameFontDisable", link[1], 18)
+		urlBox(page, link[2])
+	end
+	text(page, "GameFontDisable", "Click a link to select it, then copy with Ctrl+C.")
+end
+
 local TABS = {
 	{ "General", buildGeneral },
 	{ "Copy", buildCopy },
 	{ "Map", buildMap },
 	{ "Quests", buildQuests },
+	{ "About", buildAbout },
 }
 
 local function build(f)

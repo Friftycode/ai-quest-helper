@@ -32,4 +32,6 @@ AI Quest Helper works best together with **Questie**. Questie provides where que
 
 **Threat** - Threat % next to the level on enemy nameplates.
 
+**About** - Version and links to CurseForge, GitHub and bug reports, in the settings.
+
 Type `/qc help` in game for all commands.

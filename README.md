@@ -37,6 +37,9 @@ AI Quest Helper works best together with **Questie**. Questie provides where que
 - Zone level ranges, dungeon and raid entrances and a dungeon search box on the world map.
 - Threat % next to the level on enemy nameplates.
 
+**About**
+- The About tab in settings shows the version and links to CurseForge, GitHub and the issue page.
+
 ## Commands
 
 | Command | What it does |
