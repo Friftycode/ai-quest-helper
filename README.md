@@ -35,7 +35,7 @@ AI Quest Helper works best together with **Questie**. Questie provides where que
 
 **Map and combat**
 - Zone level ranges, dungeon and raid entrances and a dungeon search box on the world map.
-- Threat % next to the level on enemy nameplates.
+- Threat % next to the level on enemy nameplates, coloured grey, yellow, orange and red as you near aggro.
 
 **About**
 - The About tab in settings shows the version and links to CurseForge, GitHub and the issue page.

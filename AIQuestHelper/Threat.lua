@@ -47,8 +47,57 @@ local function place(plate, fs)
 	holder:Show()
 end
 
-local diag = { calls = 0, noPlate = 0, noPct = 0, shown = 0, lastPct = "-", lastStatus = "-", hb = "-", api = tostring(UnitDetailedThreatSituation ~= nil) }
+local diag = { calls = 0, noPlate = 0, noPct = 0, shown = 0, lastPct = "-", lastStatus = "-", hb = "-", color = "-", api = tostring(UnitDetailedThreatSituation ~= nil) }
 ns.threatDiag = diag
+
+-- Same steps as the CurseForge preview: grey, yellow, orange, red at 100%.
+local STEPS = {
+	{ 0, 0.69, 0.69, 0.69 },
+	{ 50, 1, 1, 0.47 },
+	{ 80, 1, 0.6, 0 },
+	{ 100, 1, 0, 0 },
+}
+
+local function stepColor(pct)
+	local c = STEPS[1]
+	for _, s in ipairs(STEPS) do if pct >= s[1] then c = s end end
+	return c[2], c[3], c[4]
+end
+
+-- Secret numbers can't be compared in Lua, but a color curve may evaluate them.
+local curve
+local function colorCurve()
+	if curve ~= nil then return curve or nil end
+	curve = false
+	if not (C_CurveUtil and C_CurveUtil.CreateColorCurve and CreateColor) then return nil end
+	local ok, c = pcall(function()
+		local cc = C_CurveUtil.CreateColorCurve()
+		if Enum and Enum.LuaCurveType and Enum.LuaCurveType.Step then cc:SetType(Enum.LuaCurveType.Step) end
+		for _, s in ipairs(STEPS) do cc:AddPoint(s[1], CreateColor(s[2], s[3], s[4])) end
+		return cc
+	end)
+	if ok and c then curve = c end
+	return curve or nil
+end
+
+local function colorize(fs, status, pct)
+	if pcall(function() return pct >= 0 end) then
+		fs:SetTextColor(stepColor(pct))
+		diag.color = "steps"
+		return
+	end
+	local c = colorCurve()
+	if c and pcall(function() fs:SetTextColor(c:Evaluate(pct):GetRGB()) end) then
+		diag.color = "curve"
+		return
+	end
+	fs:SetTextColor(0.8, 0.8, 0.8)
+	if status ~= nil and GetThreatStatusColor and pcall(function() fs:SetTextColor(GetThreatStatusColor(status)) end) then
+		diag.color = "status"
+		return
+	end
+	diag.color = "none"
+end
 local function updatePlate(plate, unit)
 	diag.calls = diag.calls + 1
 	if not plate then diag.noPlate = diag.noPlate + 1 return end
@@ -69,10 +118,7 @@ local function updatePlate(plate, unit)
 	end
 	fs = textFor(plate)
 	place(plate, fs)
-	fs:SetTextColor(0.8, 0.8, 0.8)
-	if status ~= nil and GetThreatStatusColor then
-		pcall(function() fs:SetTextColor(GetThreatStatusColor(status)) end)
-	end
+	colorize(fs, status, pct)
 	local ok = pcall(fs.SetFormattedText, fs, "%.0f%%", pct)
 	if not ok then fs:SetText(tostring(pct)) end
 	fs:Show()
@@ -101,9 +147,10 @@ function ns.threatDebug()
 	if u and UnitDetailedThreatSituation then a, b, c = UnitDetailedThreatSituation("player", u) end
 	local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit("target")
 	local fs = plate and texts[plate]
-	print(string.format("|cff66ccffAI Quest Helper:|r threat on=%s api=%s target=%s status=%s pct=%s plate=%s hb=%s text=%s error=%s",
+	print(string.format("|cff66ccffAI Quest Helper:|r threat on=%s api=%s target=%s status=%s pct=%s plate=%s hb=%s text=%s color=%s error=%s",
 		tostring(opt("threatPlates")), tostring(UnitDetailedThreatSituation ~= nil), tostring(u), tostring(b), tostring(c),
-		tostring(plate ~= nil), tostring(plate and healthBar(plate) ~= nil), fs and (fs:IsShown() and "shown" or "hidden") or "none", tostring(lastErr)))
+		tostring(plate ~= nil), tostring(plate and healthBar(plate) ~= nil), fs and (fs:IsShown() and "shown" or "hidden") or "none",
+		tostring(diag.color), tostring(lastErr)))
 end
 ns.refreshThreat = updateAll
 
