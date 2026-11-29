@@ -33,7 +33,7 @@ local function save()
 end
 
 local HELP = "/qc (what is open), /qc bags, /qc ids, /qc gear, /qc quest, /qc quests, /qc done, "
-	.. "/qc config, /qc map, /qc threat, /qc tar, /qc arrow, /qc save, /qc ready"
+	.. "/qc config, /qc map, /qc tar, /qc arrow, /qc save, /qc ready"
 
 local COMMANDS = {
 	bags = function() ready(ns.fromBags(false, false), nil) end,
@@ -42,7 +42,6 @@ local COMMANDS = {
 	quests = function() ready(ns.fromWholeLog(), nil) end,
 	quest = function() ready(ns.fromSelectedQuest(), nil) end,
 	done = function() ready(ns.fromCompleted(), nil) end,
-	threat = debug("threatDebug", "Threat.lua"),
 	map = debug("mapDebug", "Map.lua"),
 	ready = debug("toggleReady", "Ready.lua"),
 	tar = debug("targetDebug", "Target.lua"),
