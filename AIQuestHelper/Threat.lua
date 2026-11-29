@@ -57,6 +57,7 @@ local STEPS = {
 	{ 80, 1, 0.6, 0 },
 	{ 100, 1, 0, 0 },
 }
+local STATUS = { [0] = STEPS[1], [1] = STEPS[2], [2] = STEPS[3], [3] = STEPS[4] }
 
 local function stepColor(pct)
 	local c = STEPS[1]
@@ -64,20 +65,44 @@ local function stepColor(pct)
 	return c[2], c[3], c[4]
 end
 
--- Secret numbers can't be compared in Lua, but a color curve may evaluate them.
-local curve
-local function colorCurve()
-	if curve ~= nil then return curve or nil end
-	curve = false
+-- In combat threat comes back as secret values that Lua can't compare. A color
+-- curve can still map them, so each step is a flat stretch of the curve.
+local function buildCurve(points)
 	if not (C_CurveUtil and C_CurveUtil.CreateColorCurve and CreateColor) then return nil end
-	local ok, c = pcall(function()
-		local cc = C_CurveUtil.CreateColorCurve()
-		if Enum and Enum.LuaCurveType and Enum.LuaCurveType.Step then cc:SetType(Enum.LuaCurveType.Step) end
-		for _, s in ipairs(STEPS) do cc:AddPoint(s[1], CreateColor(s[2], s[3], s[4])) end
-		return cc
+	local ok, curve = pcall(C_CurveUtil.CreateColorCurve)
+	if not ok or not curve then return nil end
+	ok = pcall(function()
+		for _, p in ipairs(points) do curve:AddPoint(p[1], CreateColor(p[2], p[3], p[4], 1)) end
 	end)
-	if ok and c then curve = c end
-	return curve or nil
+	return ok and curve or nil
+end
+
+local pctCurve, statusCurve
+local function curves()
+	if pctCurve == nil then
+		pctCurve = buildCurve({
+			{ 0, unpack(STEPS[1], 2) }, { 49.9, unpack(STEPS[1], 2) },
+			{ 50, unpack(STEPS[2], 2) }, { 79.9, unpack(STEPS[2], 2) },
+			{ 80, unpack(STEPS[3], 2) }, { 99.9, unpack(STEPS[3], 2) },
+			{ 100, unpack(STEPS[4], 2) }, { 1000, unpack(STEPS[4], 2) },
+		}) or false
+		local pts = {}
+		for level = 0, 3 do
+			local s = STATUS[level]
+			pts[#pts + 1] = { math.max(0, level - 0.45), s[2], s[3], s[4] }
+			pts[#pts + 1] = { level + 0.45, s[2], s[3], s[4] }
+		end
+		statusCurve = buildCurve(pts) or false
+	end
+	return pctCurve or nil, statusCurve or nil
+end
+
+local function fromCurve(fs, curve, value)
+	local ok, color = pcall(curve.Evaluate, curve, value)
+	if not ok or not color then return false, color end
+	local okRGB, r, g, b = pcall(color.GetRGB, color)
+	if not okRGB then return false, r end
+	return pcall(fs.SetTextColor, fs, r, g, b)
 end
 
 local function colorize(fs, status, pct)
@@ -86,18 +111,27 @@ local function colorize(fs, status, pct)
 		diag.color = "steps"
 		return
 	end
-	local c = colorCurve()
-	if c and pcall(function() fs:SetTextColor(c:Evaluate(pct):GetRGB()) end) then
-		diag.color = "curve"
-		return
+	local pc, sc = curves()
+	diag.curveApi = tostring(C_CurveUtil ~= nil) .. "/" .. tostring(pc ~= nil) .. "/" .. tostring(sc ~= nil)
+	local ok, err
+	if pc then
+		ok, err = fromCurve(fs, pc, pct)
+		if ok then diag.color = "pctCurve" return end
+		diag.pctErr = tostring(err)
+	end
+	if sc and status ~= nil then
+		ok, err = fromCurve(fs, sc, status)
+		if ok then diag.color = "statusCurve" return end
+		diag.statusErr = tostring(err)
+	end
+	if status ~= nil and GetThreatStatusColor then
+		ok = pcall(function() fs:SetTextColor(GetThreatStatusColor(status)) end)
+		if ok then diag.color = "status" return end
 	end
 	fs:SetTextColor(0.8, 0.8, 0.8)
-	if status ~= nil and GetThreatStatusColor and pcall(function() fs:SetTextColor(GetThreatStatusColor(status)) end) then
-		diag.color = "status"
-		return
-	end
 	diag.color = "none"
 end
+
 local function updatePlate(plate, unit)
 	diag.calls = diag.calls + 1
 	if not plate then diag.noPlate = diag.noPlate + 1 return end
