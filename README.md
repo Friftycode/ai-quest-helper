@@ -8,11 +8,8 @@ AI Quest Helper works best together with **Questie**. Questie provides where que
 
 ## Screenshots
 
-![Quest log](assets/screenshots/quest-log.png)
-![Quest details](assets/screenshots/quest-details.png)
-![Ready to turn in](assets/screenshots/ready-to-turn-in.png)
+![Ready to turn in](assets/screenshots/ready.png)
 ![Threat](assets/screenshots/threat.png)
-![Settings](assets/screenshots/settings.png)
 ![What gets copied](assets/screenshots/export.png)
 ![Quest arrow and target button](assets/screenshots/arrow-target.png)
 ![About](assets/screenshots/about.png)
