@@ -1,6 +1,6 @@
 {
   "name": "ai-quest-helper",
-  "version": "2.1.0",
+  "version": "2026.12.4",
   "private": true,
   "description": "World of Warcraft: Forever addon that exports quests, dialog, bags and gear as AI-friendly text",
   "type": "commonjs",
